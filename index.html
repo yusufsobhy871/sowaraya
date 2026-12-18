@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>محلات سواريه – اطلب الآن</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--bg:#4a0a26;--card:#5e1233;--tx:#fff6e6;--gold:#d9b25f;--mut:#e3c9a0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;line-height:1.4}
+main{max-width:640px;margin:0 auto;padding:16px}
+h1{font-size:24px;margin:8px 0 2px;color:var(--gold);text-align:center}
+.sub{text-align:center;color:var(--mut);font-size:14px;margin-bottom:14px}
+h2{font-size:16px;margin:18px 0 8px;color:var(--gold)}
+button,input{font:inherit;color:inherit}
+button{background:var(--card);border:1px solid var(--gold);border-radius:10px;padding:10px 12px;cursor:pointer}
+button.pri{background:var(--gold);color:#3a0a1e;font-weight:700}
+input{color-scheme:dark;background:#3a0a1e;border:1px solid var(--gold);border-radius:10px;padding:10px;width:100%}
+.card{background:var(--card);border:1px solid #7a2a4a;border-radius:12px;padding:12px;margin-bottom:8px}
+.row{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.qty{display:flex;align-items:center;gap:8px}.qty button{width:38px;padding:6px}
+.mut{color:var(--mut);font-size:13px}
+.total{font-size:26px;font-weight:700;color:var(--gold)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.hide{display:none}
+input[type=datetime-local]{-webkit-appearance:none;appearance:none;display:block;width:100%;min-width:0;max-width:100%;min-height:46px;text-align:right}
+input[type=datetime-local]::-webkit-date-and-time-value{text-align:right;min-width:0}
+.sep{height:1px;background:#7a2a4a;margin:18px 0 6px}
+</style>
+</head>
+<body>
+<main>
+<h1>محلات سواريه</h1>
+<div class="sub">الضيافة التي تليق بمناسباتكم</div>
+
+<section id="vOrder">
+  <h2>١. اختر الأنواع</h2>
+  <div id="menuList"></div>
+  <div class="sep"></div>
+  <h2>٢. بيانات الطلب</h2>
+  <div class="card">
+    <input id="cName" placeholder="اسمك" autocomplete="name"><div style="height:8px"></div>
+    <input id="cPhone" placeholder="رقم الجوال" dir="ltr" inputmode="tel" autocomplete="tel"><div style="height:8px"></div>
+    <input id="cAddr" placeholder="العنوان (المدينة، الحي، الشارع)" autocomplete="street-address"><div style="height:8px"></div>
+    <div class="mut" style="margin-bottom:4px">موعد الاستلام / التسليم</div>
+    <input id="cWhen" type="datetime-local" dir="ltr"><div style="height:8px"></div>
+    <input id="cNote" placeholder="ملاحظات (اختياري)">
+    <div class="sep" style="margin:14px 0 10px"></div>
+    <div class="row"><b>الإجمالي</b><b id="cTotal">0</b></div>
+    <button class="pri" id="send" style="width:100%;margin-top:10px">إرسال الطلب عبر واتساب</button>
+    <div class="mut" id="msg" style="margin-top:8px"></div>
+  </div>
+</section>
+
+<section id="vOwner" class="hide">
+  <div class="card"><div class="mut">مبيعات اليوم</div><div class="total" id="todayTotal">0</div><div class="mut" id="todayCount"></div></div>
+  <h2>تسجيل بيعة (اضغط للإضافة)</h2>
+  <div class="grid" id="quick"></div>
+  <h2>المباع اليوم حسب الصنف</h2>
+  <div id="byItem"></div>
+  <div class="mut" style="margin-top:14px">المبيعات محفوظة على هذا الجهاز فقط.</div>
+  <button id="undo" style="margin-top:8px">التراجع عن آخر بيعة</button>
+  <button id="back" style="margin-top:8px">رجوع لصفحة الطلب</button>
+</section>
+</main>
+
+<script>
+/* ===== إعدادات المحل: عدّل هنا ===== */
+var WHATSAPP = "966580777036";
+var CURRENCY = "ر.س";
+var MENU = [
+  { id: "baqlawa1", name: "بقلاوة كيلو وربع في صحن ذهبي", price: 100 }  /* سعر تجريبي */
+];
+/* ================================== */
+
+var $ = function(id){return document.getElementById(id)};
+function money(n){return (Math.round(n*100)/100).toLocaleString()+" "+CURRENCY}
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+var cart = {};
+
+function renderMenu(){
+  var box=$("menuList");box.textContent="";
+  MENU.forEach(function(m){
+    var c=el("div","card row"),l=el("div");
+    l.appendChild(el("b","",m.name));l.appendChild(el("div","mut",money(m.price)));
+    var q=el("div","qty"),mi=el("button","","−"),n=el("span","",String(cart[m.id]||0)),pl=el("button","","+");
+    mi.onclick=function(){cart[m.id]=Math.max(0,(cart[m.id]||0)-1);n.textContent=cart[m.id];calc()};
+    pl.onclick=function(){cart[m.id]=(cart[m.id]||0)+1;n.textContent=cart[m.id];calc()};
+    q.appendChild(mi);q.appendChild(n);q.appendChild(pl);c.appendChild(l);c.appendChild(q);box.appendChild(c);
+  });calc();
+}
+function items(){return MENU.filter(function(m){return cart[m.id]>0}).map(function(m){return {name:m.name,price:m.price,qty:cart[m.id]}})}
+function calc(){$("cTotal").textContent=money(items().reduce(function(s,i){return s+i.price*i.qty},0))}
+
+$("send").onclick=function(){
+  var it=items(),name=$("cName").value.trim(),phone=$("cPhone").value.trim(),addr=$("cAddr").value.trim(),when=$("cWhen").value,note=$("cNote").value.trim();
+  if(!it.length){$("msg").textContent="اختر صنفاً واحداً على الأقل.";return}
+  if(!name||!phone||!addr||!when){$("msg").textContent="من فضلك أدخل اسمك ورقم جوالك والعنوان وموعد الاستلام.";return}
+  var d=new Date(when),ws=d.toLocaleDateString("ar-SA-u-nu-latn",{weekday:"long",day:"numeric",month:"long"})+" - "+d.toLocaleTimeString("ar-SA-u-nu-latn",{hour:"numeric",minute:"2-digit"});
+  var total=it.reduce(function(s,i){return s+i.price*i.qty},0);
+  var t="طلب جديد - محلات سواريه\nالاسم: "+name+"\nالجوال: "+phone+"\nالعنوان: "+addr+"\nالموعد: "+ws+"\n";
+  it.forEach(function(i){t+=i.qty+" × "+i.name+"\n"});
+  t+="الإجمالي: "+money(total);
+  if(note)t+="\nملاحظات: "+note;
+  location.href="https://wa.me/"+WHATSAPP+"?text="+encodeURIComponent(t);
+  $("msg").textContent="جارٍ فتح واتساب لإرسال طلبك...";
+};
+
+/* ===== لوحة المالك: افتح الصفحة بإضافة #owner في آخر الرابط ===== */
+var KEY="sowaraya_sales";
+function load(){try{return JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){return []}}
+function save(a){try{localStorage.setItem(KEY,JSON.stringify(a))}catch(e){}}
+function today(){return new Date().toLocaleDateString("en-CA")}
+function renderOwner(){
+  var ts=load().filter(function(s){return s.day===today()});
+  $("todayTotal").textContent=money(ts.reduce(function(s,x){return s+x.total},0));
+  $("todayCount").textContent=ts.reduce(function(s,x){return s+x.qty},0)+" قطعة مباعة";
+  var q=$("quick");q.textContent="";
+  MENU.forEach(function(m){var b=el("button","",m.name+" · "+m.price);
+    b.onclick=function(){var a=load();a.push({day:today(),item:m.name,qty:1,total:m.price});save(a);renderOwner()};q.appendChild(b)});
+  var by={};ts.forEach(function(s){by[s.item]=by[s.item]||{qty:0,total:0};by[s.item].qty+=s.qty;by[s.item].total+=s.total});
+  var bi=$("byItem");bi.textContent="";var ks=Object.keys(by);
+  if(!ks.length)bi.appendChild(el("div","mut","لم يُبع شيء اليوم بعد."));
+  ks.forEach(function(k){var r=el("div","card row");r.appendChild(el("span","",k+" × "+by[k].qty));r.appendChild(el("b","",money(by[k].total)));bi.appendChild(r)});
+}
+$("undo").onclick=function(){var a=load();for(var i=a.length-1;i>=0;i--){if(a[i].day===today()){a.splice(i,1);break}}save(a);renderOwner()};
+$("back").onclick=function(){location.hash="";route()};
+function route(){
+  var o=location.hash==="#owner";
+  $("vOwner").classList.toggle("hide",!o);$("vOrder").classList.toggle("hide",o);
+  if(o)renderOwner();
+}
+window.addEventListener("hashchange",route);
+renderMenu();route();
+</script>
+</body>
+</html>
